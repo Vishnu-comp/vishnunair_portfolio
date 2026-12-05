@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useMotionValue, useSpring } from "framer-motion";
 import { THEME_EVENT } from "../utils/theme";
 
 /**
@@ -60,6 +60,16 @@ export default function Mascot() {
   const idleTimer = useRef(null);
   const lastSection = useRef(null);
   const clicks = useRef(0);
+  const [side, setSide] = useState("right"); // which side the bubble opens on
+  const [facing, setFacing] = useState(1);
+  const [tilt, setTilt] = useState(0);
+  const [bw, setBw] = useState(256);
+  const px = useMotionValue(20);
+  const py = useMotionValue(120);
+  const x = useSpring(px, { stiffness: 70, damping: 18, mass: 0.8 });
+  const y = useSpring(py, { stiffness: 70, damping: 18, mass: 0.8 });
+  const lastX = useRef(20);
+  const tiltTimer = useRef(null);
 
   const say = useCallback((text, nextMood = "happy", ms = 4200) => {
     setMsg({ text, id: Date.now() });
@@ -79,6 +89,56 @@ export default function Mascot() {
       45000
     );
   }, [say]);
+
+  // Travel: the mascot walks across the screen as the page scrolls.
+  useEffect(() => {
+    if (hidden) return undefined;
+    let raf = 0;
+    const SIZE = 90;
+    const update = () => {
+      raf = 0;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const doc = document.documentElement;
+      const max = Math.max(1, doc.scrollHeight - vh);
+      const p = Math.min(1, Math.max(0, window.scrollY / max));
+      const bottomPad = vw < 640 ? 150 : 40;
+      const top = 80;
+      const bottom = Math.max(top + 40, vh - SIZE - bottomPad);
+      const span = Math.max(0, vw - SIZE - 24);
+      // Zig-zag across the width: about 3 full left-right sweeps per page.
+      const wave = (1 - Math.cos(p * Math.PI * 6)) / 2;
+      const nx = 12 + wave * span;
+      const ny = top + p * (bottom - top);
+      px.set(nx);
+      py.set(ny);
+      const dx = nx - lastX.current;
+      if (Math.abs(dx) > 1) {
+        setFacing(dx > 0 ? 1 : -1);
+        setTilt(dx > 0 ? 8 : -8);
+        clearTimeout(tiltTimer.current);
+        tiltTimer.current = setTimeout(() => setTilt(0), 250);
+      }
+      lastX.current = nx;
+      const rightSpace = vw - nx - 98;
+      const leftSpace = nx - 8;
+      const sd = rightSpace >= leftSpace ? "right" : "left";
+      setSide(sd);
+      setBw(Math.min(256, Math.max(110, (sd === "right" ? rightSpace : leftSpace) - 8)));
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (raf) cancelAnimationFrame(raf);
+      clearTimeout(tiltTimer.current);
+    };
+  }, [hidden, px, py]);
 
   // Welcome, once per tab session.
   useEffect(() => {
@@ -181,7 +241,10 @@ export default function Mascot() {
   if (hidden) return null;
 
   return (
-    <div className="pointer-events-none fixed bottom-24 left-3 z-40 flex items-end gap-2 sm:bottom-6 sm:left-5">
+    <motion.div
+      style={{ x, y }}
+      className="pointer-events-none fixed left-0 top-0 z-40"
+    >
       <motion.div
         key={bounce}
         initial={{ y: 0 }}
@@ -198,7 +261,9 @@ export default function Mascot() {
           animate={{ y: [0, -4, 0] }}
           transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
         >
-          <Face mood={mood} />
+          <div style={{ transform: `scaleX(${facing}) rotate(${tilt * facing}deg)`, transition: "transform 0.25s" }}>
+            <Face mood={mood} />
+          </div>
         </motion.div>
         <button
           type="button"
@@ -209,22 +274,26 @@ export default function Mascot() {
           x
         </button>
       </motion.div>
-      <div aria-live="polite" className="max-w-[13rem] sm:max-w-[16rem]">
+      <div
+        aria-live="polite"
+        style={{ maxWidth: bw, width: "max-content" }}
+        className={`absolute top-0 ${side === "left" ? "right-full mr-2" : "left-full ml-2"}`}
+      >
         <AnimatePresence mode="wait">
           {msg && (
             <motion.div
               key={msg.id}
-              initial={{ opacity: 0, scale: 0.85, x: -10 }}
+              initial={{ opacity: 0, scale: 0.85, x: side === "left" ? 10 : -10 }}
               animate={{ opacity: 1, scale: 1, x: 0 }}
               exit={{ opacity: 0, scale: 0.9 }}
               transition={{ type: "spring", stiffness: 380, damping: 24 }}
-              className="mb-8 rounded-2xl rounded-bl-sm border-2 border-ink bg-white px-3 py-2 text-sm font-medium text-ink shadow-lg dark:border-[#c8f64a] dark:bg-[#15171a] dark:text-slate-100"
+              className="rounded-2xl border-2 border-ink bg-white px-3 py-2 text-sm font-medium text-ink shadow-lg dark:border-[#c8f64a] dark:bg-[#15171a] dark:text-slate-100"
             >
               {msg.text}
             </motion.div>
           )}
         </AnimatePresence>
       </div>
-    </div>
+    </motion.div>
   );
 }
