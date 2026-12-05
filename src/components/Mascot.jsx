@@ -10,16 +10,44 @@ import { THEME_EVENT } from "../utils/theme";
  */
 const HIDE_KEY = "vn-mascot-hidden";
 
+// Explanations come from the portfolio's own content (Education, Internship,
+// Portfolio and Achievement components). Keep them in sync when those change.
 const SECTION_LINES = {
   hero: "Hi, I'm Byte! Vishnu built this place. Look around.",
-  education: "BCA, then MCA at Christ University. Learning never stopped.",
-  internship: "Real work at Shoffr: Java, Spring Boot, React.",
-  portfolio: "Projects! Tap a card, they are all real builds.",
+  education:
+    "Education. He did an MCA at Christ University, Bengaluru, from July 2023 to May 2025, with 73 percent. Before that, a BCA at Kristu Jayanti College, 83 percent, from 2020 to 2023.",
   github: "Live GitHub activity. Those green squares are commits.",
-  achievements: "Some wins worth a look.",
   services: "Skills: Java, Spring Boot, React, TypeScript, MySQL.",
   whyhireme: "Want to work together? Say hi below.",
 };
+
+// Work experience cards, in page order.
+const WORK_LINES = [
+  "Work experience, part one. Junior Software Development Intern at ICIER, remote, May to July 2024. He built MERN stack web apps: React front ends, Express and Node APIs, and MongoDB databases.",
+  "Work experience, part two. Software Engineer at Shoffr, onsite, since February 2025. He built trip importance levels for admins, a co-passenger module for multi-traveler bookings, CSV data reconciliation for financial accuracy, and a dashcam view with front, rear and cabin tabs. Stack: Next.js, Spring Boot and MySQL.",
+];
+
+// Project headings (lowercase) mapped to what Byte says.
+const PROJECT_LINES = {
+  "my projects": "Projects. Four real builds. Scroll and I will explain each one.",
+  unishare:
+    "Project one, Unishare, a community sharing platform. Students borrow, lend and share resources inside a college, with data encryption and validation for security. Built with MongoDB, Express, React, Node and Tailwind.",
+  cravemate:
+    "Project two, CraveMate, a food ordering web app. It works on mobile, has search and filters, and an inventory system that updates stock in real time. React, Spring Boot, MongoDB and Tailwind.",
+  intervo:
+    "Project three, Intervo. It automates interview management, tracks progress, analyzes interviewer performance, and adds random question generation and proctoring. MERN plus Python and Flask.",
+  "interactive learning with real-time polls":
+    "Project four, a real-time classroom polling app. Teachers create polls, watch responses live and chat with students. Students answer and see results instantly. Socket.io streams the live data, with React, Node and Express.",
+};
+
+// Certificate slides in the Achievements carousel, in order.
+const ACHIEVEMENT_INTRO = "Achievements. Four competition wins, representing Christ University.";
+const ACHIEVEMENT_LINES = [
+  "Third place in the Hackathon at Gyanith 2024, held at NIT Puducherry on March first and second, 2024.",
+  "Third place in Code Hunt, also at Gyanith 2024, NIT Puducherry.",
+  "Third place in Electro Enigma Escape at Gyanith 2024, NIT Puducherry.",
+  "First place in the Treasure Hunt at Shells 2024, an intercollegiate IT fest at Kristu Jayanti College, on February ninth, 2024.",
+];
 
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
@@ -70,8 +98,33 @@ export default function Mascot() {
   const y = useSpring(py, { stiffness: 70, damping: 18, mass: 0.8 });
   const lastX = useRef(20);
   const tiltTimer = useRef(null);
+  const [sound, setSound] = useState(false); // off until the user taps the speaker
+  const soundRef = useRef(false);
+  const lastSpoken = useRef("");
 
-  const say = useCallback((text, nextMood = "happy", ms = 4200) => {
+  const speak = useCallback((text) => {
+    const synth = typeof window !== "undefined" ? window.speechSynthesis : null;
+    if (!synth || !soundRef.current) return;
+    synth.cancel();
+    setTimeout(() => {
+      if (!soundRef.current) return;
+      const u = new SpeechSynthesisUtterance(text);
+      const voices = synth.getVoices ? synth.getVoices() : [];
+      const v =
+        voices.find((x) => /en[-_]IN/i.test(x.lang)) ||
+        voices.find((x) => /^en/i.test(x.lang));
+      if (v) u.voice = v;
+      u.lang = (v && v.lang) || "en-US";
+      u.rate = 1;
+      synth.speak(u);
+    }, 60);
+  }, []);
+
+  const say = useCallback((text, nextMood = "happy", ms, voice = false) => {
+    if (voice) lastSpoken.current = text;
+    if (voice) speak(text);
+    const words = text.split(/\s+/).length;
+    if (!ms) ms = Math.min(16000, Math.max(4200, words * 420 + 2000));
     setMsg({ text, id: Date.now() });
     setMood(nextMood);
     setBounce((b) => b + 1);
@@ -80,7 +133,26 @@ export default function Mascot() {
       setMsg(null);
       setMood("idle");
     }, ms);
-  }, []);
+  }, [speak]);
+
+  const toggleSound = (e) => {
+    e.stopPropagation();
+    const next = !soundRef.current;
+    soundRef.current = next;
+    setSound(next);
+    const synth = window.speechSynthesis;
+    if (!next) {
+      if (synth) synth.cancel();
+      return;
+    }
+    if (!synth) {
+      say("This browser can't speak, sorry. I'll keep the text.", "sleepy", 4000);
+      soundRef.current = false;
+      setSound(false);
+      return;
+    }
+    speak(lastSpoken.current || "Sound on. I will explain each section as you scroll.");
+  };
 
   const resetIdle = useCallback(() => {
     clearTimeout(idleTimer.current);
@@ -151,32 +223,99 @@ export default function Mascot() {
       /* ignore */
     }
     const t = setTimeout(
-      () => say(seen ? "Welcome back!" : "Hey! I'm Byte. Scroll and I'll point things out."),
+      () => say(seen ? "Welcome back!" : "Hey! I'm Byte. Scroll and I'll explain things. Tap the speaker to hear me."),
       1200
     );
     return () => clearTimeout(t);
   }, [hidden, say]);
 
-  // Section scroll events.
+  // Section scroll events. Each target fires when it crosses the middle of
+  // the viewport, so tall sections and cards work too.
   useEffect(() => {
     if (hidden || typeof IntersectionObserver === "undefined") return undefined;
+    const targets = new Map(); // element -> { key, text, prio }
+    const io = new IntersectionObserver(
+      (entries) => {
+        let best = null;
+        entries.forEach((e) => {
+          const info = targets.get(e.target);
+          if (!e.isIntersecting || !info || info.key === lastSection.current) return;
+          if (!best || info.prio >= best.prio) best = info;
+        });
+        if (best) {
+          lastSection.current = best.key;
+          say(best.text, "happy", undefined, true);
+        }
+      },
+      { rootMargin: "-45% 0px -45% 0px", threshold: 0 }
+    );
+    const scan = () => {
+      const found = new Map();
+      Object.keys(SECTION_LINES).forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) found.set(el, { key: id, text: SECTION_LINES[id], prio: 1 });
+      });
+      document.querySelectorAll("#internship article").forEach((el, i) => {
+        if (WORK_LINES[i]) found.set(el, { key: "work" + i, text: WORK_LINES[i], prio: 2 });
+      });
+      document.querySelectorAll("#portfolio h1, #portfolio h2, #portfolio h3, #portfolio h4").forEach((el) => {
+        const t = (el.textContent || "").trim().toLowerCase();
+        if (PROJECT_LINES[t]) found.set(el, { key: "proj:" + t, text: PROJECT_LINES[t], prio: 2 });
+      });
+      // Drop elements React has replaced, observe new ones.
+      targets.forEach((_, el) => {
+        if (!found.has(el)) {
+          io.unobserve(el);
+          targets.delete(el);
+        }
+      });
+      found.forEach((info, el) => {
+        if (!targets.has(el)) io.observe(el);
+        targets.set(el, info);
+      });
+    };
+    scan();
+    const rescan = setInterval(scan, 1000);
+
+    return () => {
+      clearInterval(rescan);
+      io.disconnect();
+    };
+  }, [hidden, say]);
+
+  // Achievements: follow the certificate carousel and explain each slide.
+  useEffect(() => {
+    if (hidden || typeof IntersectionObserver === "undefined") return undefined;
+    const sec = document.getElementById("achievements");
+    if (!sec) return undefined;
+    let active = false;
+    let lastSlide = null;
     const io = new IntersectionObserver(
       (entries) => {
         entries.forEach((e) => {
-          if (!e.isIntersecting) return;
-          const id = e.target.id;
-          if (id === lastSection.current || !SECTION_LINES[id]) return;
-          lastSection.current = id;
-          say(SECTION_LINES[id]);
+          active = e.isIntersecting;
+          if (active) lastSlide = null;
+          else lastSection.current = lastSection.current === "ach" ? null : lastSection.current;
         });
       },
-      { threshold: 0.45 }
+      { rootMargin: "-45% 0px -45% 0px", threshold: 0 }
     );
-    const els = Object.keys(SECTION_LINES)
-      .map((id) => document.getElementById(id))
-      .filter(Boolean);
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
+    io.observe(sec);
+    const poll = setInterval(() => {
+      if (!active) return;
+      const img = sec.querySelector('img[alt^="Certificate"]');
+      const n = img ? parseInt(img.alt.replace(/\D/g, ""), 10) : NaN;
+      if (!n || n === lastSlide || !ACHIEVEMENT_LINES[n - 1]) return;
+      const first = lastSlide === null;
+      lastSlide = n;
+      lastSection.current = "ach";
+      const line = ACHIEVEMENT_LINES[n - 1];
+      say(first ? ACHIEVEMENT_INTRO + " " + line : line, "happy", undefined, true);
+    }, 400);
+    return () => {
+      io.disconnect();
+      clearInterval(poll);
+    };
   }, [hidden, say]);
 
   // Theme, copy, link hover and activity events.
@@ -235,6 +374,8 @@ export default function Mascot() {
     } catch {
       /* ignore */
     }
+    soundRef.current = false;
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
     setHidden(true);
   };
 
@@ -265,6 +406,23 @@ export default function Mascot() {
             <Face mood={mood} />
           </div>
         </motion.div>
+        <button
+          type="button"
+          onClick={toggleSound}
+          aria-label={sound ? "Mute Byte" : "Let Byte speak"}
+          aria-pressed={sound}
+          title={sound ? "Mute Byte" : "Let Byte speak"}
+          className="absolute -left-2 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-ink text-white opacity-80 hover:opacity-100 dark:bg-white dark:text-ink"
+        >
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" />
+            {sound ? (
+              <path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12" />
+            ) : (
+              <path d="M17 9l5 6M22 9l-5 6" />
+            )}
+          </svg>
+        </button>
         <button
           type="button"
           onClick={hide}
