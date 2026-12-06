@@ -379,9 +379,36 @@ export default function Mascot() {
     setHidden(true);
   };
 
-  if (hidden) return null;
+  const toggleBtn = (
+    <button
+      type="button"
+      onClick={(e) => {
+        if (hidden) {
+          try {
+            window.localStorage.setItem(HIDE_KEY, "0");
+          } catch {
+            /* ignore */
+          }
+          setHidden(false);
+          setTimeout(() => say("Hi, I'm back! Click me for a fun fact.", "happy"), 400);
+        } else {
+          hide(e);
+        }
+      }}
+      aria-label={hidden ? "Show Byte the mascot" : "Hide Byte the mascot"}
+      aria-pressed={!hidden}
+      title={hidden ? "Show Byte" : "Hide Byte"}
+      className="fixed bottom-20 right-4 z-50 rounded-full border-2 border-[#c8f64a] bg-ink px-3 py-2 text-xs font-semibold text-white shadow-lg hover:opacity-90 md:bottom-4 dark:bg-white dark:text-ink"
+    >
+      {hidden ? "Show Byte" : "Hide Byte"}
+    </button>
+  );
+
+  if (hidden) return toggleBtn;
 
   return (
+    <>
+    {toggleBtn}
     <motion.div
       style={{ x, y }}
       className="pointer-events-none fixed left-0 top-0 z-40"
@@ -453,5 +480,6 @@ export default function Mascot() {
         </AnimatePresence>
       </div>
     </motion.div>
+    </>
   );
 }
