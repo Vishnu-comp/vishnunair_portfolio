@@ -24,6 +24,7 @@ import FloatingActions from "./components/FloatingActions";
 import AskAI from "./components/AskAI";
 import MobileBottomNav from "./components/MobileBottomNav";
 import SystemOverlay from "./components/SystemOverlay";
+import Mascot from "./components/Mascot";
 import { Analytics } from "@vercel/analytics/react";
 
 function App() {
@@ -108,6 +109,7 @@ function App() {
       <ScrollProgress />
       <CursorGlow />
       <FloatingActions />
+      <Mascot />
       <MobileBottomNav />
       <SystemOverlay />
       <Analytics />

@@ -18,7 +18,7 @@ export const Achievement = () => {
   useEffect(() => {
     const interval = setInterval(() => {
       setCurrentSlide((prev) => (prev + 1) % certificateImages.length);
-    }, 4000);
+    }, 9000);
     return () => clearInterval(interval);
   }, [certificateImages.length]);
 
