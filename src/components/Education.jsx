@@ -4,6 +4,7 @@ import { IoLocationSharp } from "react-icons/io5";
 import { BsCalendarEvent } from "react-icons/bs";
 import { FaGraduationCap } from "react-icons/fa";
 import SectionHead from "./SectionHead";
+import { CountUp } from "./motion";
 
 const Education = () => {
   const experiences = [
@@ -35,7 +36,8 @@ const Education = () => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-40px" }}
               transition={{ duration: 0.7, delay: i * 0.12, ease: [0.22, 1, 0.36, 1] }}
-              className={`group relative flex min-h-[22rem] flex-col justify-between overflow-hidden rounded-[2rem] p-7 md:p-10 ${
+              whileHover={{ y: -6 }}
+              className={`group relative flex min-h-[22rem] flex-col justify-between overflow-hidden rounded-[2rem] p-7 transition-shadow duration-500 hover:shadow-2xl hover:shadow-black/20 md:p-10 ${
                 i === 0 ? "bg-ink text-white" : "bg-white text-ink ring-1 ring-ink/10"
               }`}
             >
@@ -43,7 +45,7 @@ const Education = () => {
                 <span className="font-display text-7xl font-medium leading-none tracking-tighter md:text-8xl">
                   0{i + 1}
                 </span>
-                <FaGraduationCap className={`text-3xl ${i === 0 ? "text-neon" : "text-ink"}`} aria-hidden="true" />
+                <FaGraduationCap className={`text-3xl transition-transform duration-500 group-hover:-rotate-12 group-hover:scale-125 ${i === 0 ? "text-neon" : "text-ink"}`} aria-hidden="true" />
               </div>
               <div>
                 <h3 className="font-display text-2xl font-medium leading-tight tracking-tight md:text-4xl">
@@ -56,7 +58,7 @@ const Education = () => {
                 </div>
                 <div className="mt-6 inline-flex items-center gap-3 rounded-full bg-neon px-5 py-2.5 font-medium text-ink">
                   <span>CGPA:</span>
-                  <span className="font-semibold">{e.percentage}</span>
+                  <span className="font-semibold tabular-nums"><CountUp value={e.percentage} /></span>
                 </div>
               </div>
             </motion.article>

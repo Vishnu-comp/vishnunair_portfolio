@@ -107,6 +107,22 @@
     -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, black, transparent 75%);
     mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, black, transparent 75%);
   }
+  /* Fine engineering-paper grid for dark panels; fades out towards the edges. */
+  .bg-grid {
+    background-image:
+      linear-gradient(to right, rgb(255 255 255 / 0.9) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(255 255 255 / 0.9) 1px, transparent 1px);
+    background-size: 56px 56px;
+    -webkit-mask-image: radial-gradient(ellipse 75% 70% at 55% 40%, black, transparent 78%);
+    mask-image: radial-gradient(ellipse 75% 70% at 55% 40%, black, transparent 78%);
+  }
+
+  /* Edge fade for horizontal tickers. */
+  .mask-fade-x {
+    -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+    mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+  }
+
   .dark .bg-dots {
     background-image: radial-gradient(
       circle,

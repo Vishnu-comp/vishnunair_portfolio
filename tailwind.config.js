@@ -122,6 +122,16 @@ module.exports = {
           "0%, 100%": { opacity: "1" },
           "50%": { opacity: "0.35" },
         },
+        // Carousel progress segment: fills over the slide interval.
+        progressFill: {
+          from: { transform: "scaleX(0)" },
+          to: { transform: "scaleX(1)" },
+        },
+        // Shine that sweeps across primary buttons on hover.
+        shine: {
+          "0%": { transform: "translateX(-120%) skewX(-18deg)" },
+          "100%": { transform: "translateX(320%) skewX(-18deg)" },
+        },
         // Strokes draw themselves in (pairs with pathLength=1 on the path).
         doodleDraw: {
           from: { strokeDashoffset: "1" },
@@ -151,6 +161,8 @@ module.exports = {
         "doodle-twinkle": "doodleTwinkle 3.4s ease-in-out infinite",
         "doodle-twinkle-fast": "doodleTwinkle 2.2s ease-in-out -0.8s infinite",
         "doodle-draw": "doodleDraw 1.3s ease-out forwards",
+        "progress-fill": "progressFill 5s linear forwards",
+        shine: "shine 0.9s ease-out",
       },
       transitionTimingFunction: {
         "out-expo": "cubic-bezier(0.16, 1, 0.3, 1)",

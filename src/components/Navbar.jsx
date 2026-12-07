@@ -19,7 +19,7 @@ const SPY_SELECTORS = navItems
   .map((i) => i.href);
 
 const linkBase =
-  "relative px-1 py-1 text-sm font-medium transition-colors duration-300 lg:text-base";
+  "group/link relative px-1 py-1 text-sm font-medium transition-colors duration-300 lg:text-base";
 
 const NavLink = ({ item, isActive, onNavigate }) => {
   const { goTo } = onNavigate;
@@ -27,14 +27,22 @@ const NavLink = ({ item, isActive, onNavigate }) => {
   const content = (
     <>
       {item.label}
-      {/* Animated underline: full-width + blue when active, grows on hover */}
-      <span
-        className={cx(
-          "absolute -bottom-0.5 left-0 h-0.5 rounded-full bg-blue-600 transition-all duration-300 ease-out-expo dark:bg-gold-400",
-          isActive ? "w-full opacity-100" : "w-0 opacity-0"
-        )}
-        aria-hidden="true"
-      />
+      {/* Active underline glides between links (shared layout animation) */}
+      {isActive && (
+        <motion.span
+          layoutId="nav-underline"
+          transition={{ type: "spring", stiffness: 420, damping: 34 }}
+          className="absolute -bottom-0.5 left-0 h-0.5 w-full rounded-full bg-blue-600 dark:bg-gold-400"
+          aria-hidden="true"
+        />
+      )}
+      {/* Hover hint for inactive links */}
+      {!isActive && (
+        <span
+          className="absolute -bottom-0.5 left-0 h-0.5 w-full origin-left scale-x-0 rounded-full bg-ink/30 transition-transform duration-300 ease-out-expo group-hover/link:scale-x-100 dark:bg-white/30"
+          aria-hidden="true"
+        />
+      )}
     </>
   );
 
@@ -109,8 +117,11 @@ const Navbar = () => {
   const closeMobileMenu = () => setIsMobileMenuOpen(false);
 
   return (
-    <nav
+    <motion.nav
       aria-label="Main"
+      initial={{ y: -40, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      transition={{ duration: 0.8, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
       className={cx(
         "no-print fixed inset-x-0 top-3 z-50 mx-auto w-[calc(100%-1.5rem)] max-w-[1200px] rounded-full border transition-all duration-300 ease-out-expo",
         scrolled
@@ -251,7 +262,7 @@ const Navbar = () => {
           </>
         )}
       </AnimatePresence>
-    </nav>
+    </motion.nav>
   );
 };
 

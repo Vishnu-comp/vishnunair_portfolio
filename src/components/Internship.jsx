@@ -9,6 +9,7 @@ import {
   MapPin,
 } from "lucide-react";
 import SectionHead from "./SectionHead";
+import { Stagger, StaggerItem } from "./motion";
 
 /**
  * The "View Work" button under an experience card.
@@ -133,16 +134,16 @@ const InternshipExperience = () => {
               <h4 className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-[0.2em] text-ink/60 dark:text-slate-400">
                 <Briefcase className="h-4 w-4" /> Key Contributions
               </h4>
-              <ol>
+              <Stagger as="ol" gap={0.12} delay={0.15}>
                 {exp.description.map((task, index) => (
-                  <li key={index} className="flex gap-5 border-b border-ink/10 py-5 dark:border-white/10">
+                  <StaggerItem as="li" y={14} key={index} className="group flex gap-5 border-b border-ink/10 py-5 transition-colors duration-300 hover:border-ink/40 dark:border-white/10 dark:hover:border-neon/60">
                     <span className="mt-1 inline-flex h-7 min-w-7 items-center justify-center bg-neon px-1.5 text-xs font-semibold text-ink">
                       {String(index + 1).padStart(2, "0")}
                     </span>
-                    <p className="text-lg font-medium leading-snug">{task}</p>
-                  </li>
+                    <p className="text-lg font-medium leading-snug transition-transform duration-300 group-hover:translate-x-1">{task}</p>
+                  </StaggerItem>
                 ))}
-              </ol>
+              </Stagger>
 
               <h4 className="mb-4 mt-10 flex items-center gap-2 text-xs font-medium uppercase tracking-[0.2em] text-ink/60 dark:text-slate-400">
                 <code>{"</>"}</code> Technologies Used

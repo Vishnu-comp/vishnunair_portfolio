@@ -63,6 +63,15 @@ Worth knowing before touching it:
 `go ask` in the ⌘K terminal · the floating **+** menu · the footer · a panel at the
 bottom of `/resume`.
 
+## Motion
+
+Shared animation helpers live in `src/components/motion.jsx` (`Reveal`, `Stagger` /
+`StaggerItem`, `CountUp`, `Magnetic`, and the `EASE` curve) so every section moves
+the same way. `<MotionConfig reducedMotion="user">` in `App.js` switches transform
+animation off for visitors with "reduce motion" set, and `CountUp` / `Magnetic`
+check the same setting. Project carousels (`Portfolio.jsx`) only advance while on
+screen and not hovered.
+
 ## Scripts
 
 ```bash

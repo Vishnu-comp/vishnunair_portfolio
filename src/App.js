@@ -24,10 +24,12 @@ import FloatingActions from "./components/FloatingActions";
 import AskAI from "./components/AskAI";
 import MobileBottomNav from "./components/MobileBottomNav";
 import SystemOverlay from "./components/SystemOverlay";
+import { MotionConfig } from "framer-motion";
 import { Analytics } from "@vercel/analytics/react";
 
 function App() {
   return (
+    <MotionConfig reducedMotion="user">
     <Router>
       <ScrollToTop />
       <div className="flex min-h-screen flex-col bg-paper text-ink dark:bg-surface dark:text-slate-200">
@@ -112,6 +114,7 @@ function App() {
       <SystemOverlay />
       <Analytics />
     </Router>
+    </MotionConfig>
   );
 }
 
